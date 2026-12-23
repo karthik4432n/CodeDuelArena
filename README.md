@@ -1,281 +1,125 @@
-# ⚔️ Code Duel Arena
+# CodeDuelArena
 
-Code Duel Arena is a real-time competitive coding platform inspired by LeetCode contests, built for live 1v1 coding battles.
+CodeDuelArena is a real-time 1v1 competitive coding platform inspired by LeetCode contests, built for live coding battles.
 
-Players compete against each other by solving the same DSA problems in real-time. The platform features matchmaking, rankings, live code execution, multiplayer battle rooms, and a modern developer-focused experience.
-
----
-
-# 🚀 Features
-
-## 🔐 Authentication
-
-* User Registration
-* Login System
-* JWT Authentication
-* Protected Routes
+Players compete head-to-head on DSA problems with live matchmaking, private friend duels, real-time chat, ELO rankings, and multi-language code execution.
 
 ---
 
-## ⚔️ Real-Time Coding Battles
+## Live Deployment
 
-* 1v1 Matchmaking
-* Ranked Battles
-* Casual Practice Mode
-* Friend Duels (Private lobbies via unique 6-character room codes)
-* Live Opponent Status
-* Match Timer Synchronization
+- **Backend API & Socket.IO (Render):** `https://codeduelarena-edhn.onrender.com`
+- **Frontend:** Static Vite build (`client/dist`)
 
 ---
 
-## 💻 Integrated Coding Environment
+## Tech Stack
 
-* Monaco Editor Integration
-* Supported Programming Languages: C (GCC), Python 3, C++ (GCC), Java (OpenJDK)
-* Run Custom Test Cases
-* Submit Solutions
-* Judge0 API Integration
-
----
-
-## 📈 Ranking System
-
-* ELO/MMR Rating
-* Global Leaderboards
-* Win Streak Tracking
-* Match History
+- **Frontend:** React 19, Vite 8, Tailwind CSS v4, Framer Motion, React Router DOM, Monaco Editor, Socket.IO Client, Axios
+- **Backend:** Node.js, Express, Socket.IO, Mongoose, JWT (`jsonwebtoken`), `bcryptjs`, `express-rate-limit`, `nodemailer`
+- **Database:** MongoDB Atlas (with automatic local JSON fallback in development only)
+- **Code Execution:** Judge0-compatible APIs (Primary + Secondary automatic fallback)
 
 ---
 
-## 👤 User Profiles
+## Features
 
-* User Statistics
-* Rank Display
-* Battle History
-* Win Rate Tracking
-* Solved Problems
-
----
-
-# 🛠️ Tech Stack
-
-## Frontend
-
-* React
-* Vite
-* Tailwind CSS
-* Framer Motion
-* React Router DOM
+- **Authentication & Security:** Registration, case-insensitive username/email login, JWT auth, rate-limited auth endpoints, forgot/reset password flow (1-hour single-use signed tokens).
+- **1v1 Matchmaking & Private Duels:** Ranked (±300 ELO), Casual, and Friend Duel (6-character room codes) with per-player language selection.
+- **Battle Room:** Monaco code editor, 10-minute server-authoritative timer, live opponent typing/progress indicators, real-time duel chat (500-char limit, 1 msg/sec), public test runs, and full hidden-test submissions.
+- **Problem Bank:** 15 DSA problems (5 Easy, 7 Medium, 3 Hard) with templates for JavaScript, Python 3, C++ (GCC), and Java (OpenJDK).
+- **Rankings & Profiles:** K=32 ELO system, global top-50 leaderboard, unified rank tiers (`Silver` to `Grandmaster`), personal dashboard, and public player profiles (`/profile/:username`).
+- **Legal & Help:** Dedicated Terms of Service, Privacy Policy, and Help Center pages.
 
 ---
 
-## Backend
+## Architecture Overview
 
-* Node.js
-* Express.js
-* Socket.IO
-* JWT Authentication
-
----
-
-## Database
-
-* MongoDB
+- `client/` — React SPA with route-level code splitting (`React.lazy` + `Suspense`), `AuthContext` (JWT + Axios), and `SocketContext` (Socket.IO lifecycle).
+- `server/` — Express REST API (`/api/auth`, `/api/problems`, `/api/matches`, `/api/stats`, `/api/users/:username/public`) + Socket.IO real-time engine (`server/socket/index.js`).
+- `server/utils/db.js` — Mongoose connection manager (10s timeout, fail-fast in production, `server/data/db.json` fallback in development only).
+- `server/utils/judge0.js` — Dual-provider Judge0 execution client with language wrappers and automatic fallback.
 
 ---
 
-## APIs & Tools
+## Local Setup
 
-* Judge0 API
-* Monaco Editor
-
----
-
-# 📂 Project Structure
-
-```bash
-code-duel-arena/
-│
-├── client/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/
-│   │   └── pages/
-│
-└── server/
-    ├── controllers/
-    ├── data/
-    ├── middleware/
-    ├── models/
-    ├── routes/
-    ├── socket/
-    └── utils/
-```
-
----
-
-# 🎯 Core Modules
-
-## 🏠 Home Page
-
-* Hero Section
-* Platform Overview
-* Contest Highlights
-
----
-
-## ⚔️ Compete Page
-
-* Matchmaking
-* Battle Queue
-* Language Selection
-
----
-
-## 🧠 Battle Room
-
-* Problem Statement Panel
-* Real-Time Code Editor
-* Opponent Tracking
-* Timer System
-* Submission System
-
----
-
-## 🏆 Leaderboard
-
-* Global Rankings
-* Top Players
-* Rating System
-
----
-
-# ⚡ Real-Time Features
-
-Using Socket.IO:
-
-* Live Matchmaking
-* Private Match Lobbies (Host & Join codes)
-* Battle Synchronization
-* Real-Time Submissions
-* Opponent Progress Updates
-
----
-
-# 🎨 UI/UX Philosophy
-
-Code Duel Arena follows:
-
-* Minimal Dark Theme
-* Clean Developer-Focused Layout
-* LeetCode-Inspired Design
-* Responsive Experience
-* Performance-First Approach
-
----
-
-# 🔮 Future Features
-
-* AI-Generated Coding Challenges
-* Tournament Mode
-* Team Battles
-* Spectator Mode
-* Voice Chat
-* Replay System
-* AI Performance Analysis
-
----
-
-# ⚙️ Installation
-
-## Clone Repository
+### 1. Clone Repository
 
 ```bash
 git clone https://github.com/karthik4432n/CodeDuelArena.git
+cd CodeDuelArena
 ```
 
----
-
-## Frontend Setup
-
-```bash
-cd client
-npm install
-npm run dev
-```
-
----
-
-## Backend Setup
+### 2. Backend Setup
 
 ```bash
 cd server
 npm install
+# Copy server/.env.example to server/.env and fill in values
+npm run dev
+```
+
+### 3. Frontend Setup
+
+```bash
+cd client
+npm install
+# Copy client/.env.example to client/.env if pointing to a non-local backend
 npm run dev
 ```
 
 ---
 
-# 🌐 Environment Variables
+## Environment Variables
 
-## Backend `.env`
+### Backend (`server/.env`)
 
-See `server/.env.example` for all supported variable names:
+See `server/.env.example`:
 
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=your_mongodb_uri
-JWT_SECRET=your_secret_key
-CLIENT_URL=http://localhost:5173
-JUDGE0_PRIMARY_URL=
-JUDGE0_PRIMARY_KEY=
-JUDGE0_SECONDARY_URL=
-JUDGE0_SECONDARY_KEY=
-RAPIDAPI_KEY=
-RAPIDAPI_HOST=
-```
+| Variable | Required | Description |
+| :--- | :--- | :--- |
+| `PORT` | No | Server port (defaults to `5000`) |
+| `NODE_ENV` | Prod | Set to `production` in production |
+| `MONGODB_URI` | Prod | MongoDB Atlas connection URI |
+| `JWT_SECRET` | Prod | Secret key for signing JWTs |
+| `CLIENT_URL` | Prod | Comma-separated allowed frontend origins for CORS |
+| `JUDGE0_PRIMARY_URL` | Yes* | Primary Judge0-compatible base URL |
+| `JUDGE0_PRIMARY_KEY` | Yes* | Primary Judge0 API key |
+| `JUDGE0_SECONDARY_URL` | No | Secondary Judge0-compatible base URL |
+| `JUDGE0_SECONDARY_KEY` | No | Secondary Judge0 API key |
+| `RAPIDAPI_KEY` | No | Legacy secondary RapidAPI Judge0 key |
+| `RAPIDAPI_HOST` | No | Legacy RapidAPI host (defaults to `judge0-ce.p.rapidapi.com`) |
+| `JUDGE0_API_KEY` | No | Alternate legacy Judge0 key |
+| `SMTP_HOST` | No | SMTP server host for password reset emails |
+| `SMTP_PORT` | No | SMTP port (e.g., `587` or `465`) |
+| `SMTP_USER` | No | SMTP username |
+| `SMTP_PASS` | No | SMTP password |
+| `SMTP_FROM` | No | Sender address for reset emails |
 
-### Code Execution Providers & Fallback Order
+### Frontend (`client/.env`)
 
-CodeDuelArena supports two Judge0-compatible execution providers with automatic fallback:
+See `client/.env.example`:
 
-1. **Primary provider (`JUDGE0_PRIMARY_URL` + `JUDGE0_PRIMARY_KEY`)** — tried first for every submission.
-2. **Secondary provider (`JUDGE0_SECONDARY_URL` + `JUDGE0_SECONDARY_KEY`)** — used automatically if primary fails with HTTP `429` (quota exhausted), `401`/`403` (rejected key), `5xx`, network error, or timeout.
-   - Backward compatibility: if `JUDGE0_SECONDARY_*` is not set, `RAPIDAPI_KEY` (or `JUDGE0_API_KEY`) is used as the secondary RapidAPI Judge0 provider (defaulting to `https://judge0-ce.p.rapidapi.com` with `x-rapidapi-host`).
-3. **Cooldown:** If the primary provider returns `429`, it is skipped for 10 minutes before being retried.
-4. **No fallback on judged results:** Normal verdicts (`Accepted`, `Wrong Answer`, `Compilation Error`, `Runtime Error`, `Time Limit Exceeded`) are final and do not trigger fallback.
+| Variable | Required | Description |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | Prod | Backend REST base URL (defaults to `http://localhost:5000/api`) |
+| `VITE_SOCKET_URL` | Prod | Backend Socket.IO URL (defaults to `http://localhost:5000`) |
 
----
+### Code Execution Fallback Order
 
-# 📸 Screenshots
-
-> Screenshots will be added during development.
-
----
-
-# 📌 Current Status
-
-🚧 Project currently under active development.
-
----
-
-# 🤝 Contributing
-
-This project is currently not open for public contributions.
+1. **Primary (`JUDGE0_PRIMARY_URL` + `JUDGE0_PRIMARY_KEY`)** is tried first.
+2. **Secondary (`JUDGE0_SECONDARY_URL` + `JUDGE0_SECONDARY_KEY`, or `RAPIDAPI_KEY` / `JUDGE0_API_KEY`)** is used if primary fails with HTTP `429`, `401`/`403`, `5xx`, network error, or timeout.
+3. On HTTP `429`, primary enters a **10-minute cooldown**. Normal judged verdicts (`Accepted`, `Wrong Answer`, `Compilation Error`, etc.) are final and do not trigger fallback.
 
 ---
 
-# 📄 License
+## Screenshots
 
-This project is proprietary software.
-
-All rights reserved © Karthik Nallakula.
-
-The source code is publicly visible for portfolio and educational viewing purposes only. Unauthorized copying, modification, distribution, or commercial use of this project is prohibited without explicit permission from the author.
+> Screenshots placeholder — add captures of Home, Matchmaking, Battle Room, and Leaderboard here.
 
 ---
 
-# 👨‍💻 Developer
+## License
 
-Built by Karthik Nallakula
+Proprietary software. All rights reserved © Karthik Nallakula.

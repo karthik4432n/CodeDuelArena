@@ -10,22 +10,22 @@ function Home() {
   const { user } = useContext(AuthContext);
   const [activeModal, setActiveModal] = useState(null);
   const [stats, setStats] = useState({
-    totalUsers: 1420,
-    totalMatches: 8400,
+    totalUsers: 0,
+    totalMatches: 0,
     averageElo: 1000,
-    activeBattles: 12
+    activeBattles: 0
   });
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await axios.get(`${API_URL}/matches/stats`);
+        const res = await axios.get(`${API_URL}/stats`);
         setStats(prev => ({
           ...prev,
           ...res.data
         }));
       } catch (err) {
-        console.warn("Could not fetch server stats, using default values");
+        console.warn("Could not fetch server stats");
       }
     };
     fetchStats();
@@ -267,11 +267,11 @@ function Home() {
               
               <div className="mt-8 grid grid-cols-2 gap-6 border-t border-zinc-100 pt-6">
                 <div>
-                  <div className="text-2xl font-black text-zinc-800">{stats.totalUsers.toLocaleString()}+</div>
+                  <div className="text-2xl font-black text-zinc-800">{stats.totalUsers.toLocaleString()}</div>
                   <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-wider">Registered Coders</div>
                 </div>
                 <div>
-                  <div className="text-2xl font-black text-zinc-800">{stats.totalMatches.toLocaleString()}+</div>
+                  <div className="text-2xl font-black text-zinc-800">{stats.totalMatches.toLocaleString()}</div>
                   <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-wider">Battles Completed</div>
                 </div>
               </div>
@@ -318,11 +318,11 @@ function Home() {
         <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
           <span>&copy; {new Date().getFullYear()} Code Duel Arena. All rights reserved.</span>
           <div className="flex gap-4">
-            <span onClick={() => setActiveModal("help")} className="hover:text-zinc-600 cursor-pointer transition-colors">Help Center</span>
+            <Link to="/help" className="hover:text-zinc-600 transition-colors">Help Center</Link>
             <span>|</span>
-            <span onClick={() => setActiveModal("terms")} className="hover:text-zinc-600 cursor-pointer transition-colors">Terms of Service</span>
+            <Link to="/terms" className="hover:text-zinc-600 transition-colors">Terms of Service</Link>
             <span>|</span>
-            <span onClick={() => setActiveModal("privacy")} className="hover:text-zinc-600 cursor-pointer transition-colors">Privacy Policy</span>
+            <Link to="/privacy" className="hover:text-zinc-600 transition-colors">Privacy Policy</Link>
           </div>
         </div>
       </footer>

@@ -36,6 +36,7 @@ const ProblemSchema = new mongoose.Schema({
   examples: [ExampleSchema],
   testCases: [TestCaseSchema],
   codeTemplates: {
+    c: { type: String, default: "" },
     javascript: { type: String, default: "" },
     python: { type: String, default: "" },
     cpp: { type: String, default: "" },

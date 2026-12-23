@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { API_URL } from "../context/AuthContext";
 import Navbar from "../components/Navbar";
@@ -98,9 +99,12 @@ function Leaderboard() {
                       </td>
                       <td className="px-6 py-4 align-middle">
                         <div className="flex items-center gap-3">
-                          <span className="font-bold text-zinc-100 hover:text-indigo-400 transition-colors cursor-pointer">
+                          <Link
+                            to={`/profile/${encodeURIComponent(player.username)}`}
+                            className="font-bold text-zinc-100 hover:text-indigo-400 transition-colors"
+                          >
                             {player.username}
-                          </span>
+                          </Link>
                           {player.winStreak >= 3 && (
                             <span 
                               className="flex items-center gap-0.5 text-xs text-amber-500 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20"

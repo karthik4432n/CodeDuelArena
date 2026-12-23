@@ -2,6 +2,7 @@ const axios = require("axios");
 
 // Language configurations for Judge0
 const LANGUAGE_IDS = {
+  c: 50,          // C (GCC)
   javascript: 93, // JavaScript (Node.js 18)
   python: 92,     // Python 3
   cpp: 75,        // C++ (GCC)
@@ -49,27 +50,153 @@ function toPythonLiteral(val) {
 }
 
 /**
- * Extracts the first method signature from a C++ or Java `class Solution`.
+ * Extracts the first method/function signature from C, C++, or Java user code.
  */
 function parseSolutionMethod(userCode, lang) {
-  const pattern =
-    lang === "cpp"
-      ? /(?:public:\s*)?([a-zA-Z0-9_<>\[\]\s*&]+?)\s+(\w+)\s*\(([^)]*)\)\s*\{/
-      : /(?:public|private|protected)?\s*([a-zA-Z0-9_<>\[\]\s]+?)\s+(\w+)\s*\(([^)]*)\)\s*\{/;
+  let pattern;
+  if (lang === "c") {
+    pattern = /(?:^|\n)\s*(int\s*\*|char\s*\*\*|char\s*\*|bool|void|int)\s+(\w+)\s*\(([^)]*)\)\s*\{/;
+  } else if (lang === "cpp") {
+    pattern = /(?:public:\s*)?([a-zA-Z0-9_<>\[\]\s*&]+?)\s+(\w+)\s*\(([^)]*)\)\s*\{/;
+  } else {
+    pattern = /(?:public|private|protected)?\s*([a-zA-Z0-9_<>\[\]\s]+?)\s+(\w+)\s*\(([^)]*)\)\s*\{/;
+  }
   const match = userCode.match(pattern);
   if (!match) return null;
-  const returnType = match[1].trim();
+  const returnType = match[1].replace(/\s+/g, " ").replace(/\s*\*\s*/g, "*").trim();
   const methodName = match[2].trim();
   const rawParams = match[3].trim();
   const params = rawParams
     ? rawParams.split(",").map((p) => {
-        const parts = p.trim().split(/\s+/);
+        const cleaned = p.trim().replace(/\s*\*\s*/g, "* ");
+        const parts = cleaned.split(/\s+/);
         const name = parts.pop().replace(/^[&*]+/, "");
         const type = parts.join(" ").replace(/&$/, "").trim();
         return { type, name };
       })
     : [];
   return { returnType, methodName, params };
+}
+
+function buildCWrapper(userCode, args) {
+  const sig = parseSolutionMethod(userCode, "c");
+  if (!sig) return userCode;
+
+  const decls = [];
+  const callArgs = [];
+  let argIdx = 0;
+  let hasReturnSize = false;
+  let firstArrayInfo = null;
+
+  for (let i = 0; i < sig.params.length; i++) {
+    const p = sig.params[i];
+    if (p.name === "returnSize" && p.type === "int*") {
+      decls.push("int returnSize = 0;");
+      callArgs.push("&returnSize");
+      hasReturnSize = true;
+      continue;
+    }
+
+    const val = args[argIdx++];
+    const nextParam = sig.params[i + 1];
+    const hasSizeParam = nextParam && nextParam.type === "int" && /Size$/i.test(nextParam.name);
+
+    if (p.type === "int*") {
+      const arr = Array.isArray(val) ? val : [];
+      if (arr.length === 0) {
+        decls.push(`int p${i}[1] = {0};`);
+      } else {
+        decls.push(`int p${i}[] = {${arr.join(", ")}};`);
+      }
+      callArgs.push(`p${i}`);
+      if (hasSizeParam) {
+        decls.push(`int p${i}Size = ${arr.length};`);
+        callArgs.push(`p${i}Size`);
+        i++;
+      }
+    } else if (p.type === "char*") {
+      if (Array.isArray(val)) {
+        const chars = val.map((c) => `'${String(c).replace(/'/g, "\\'")}'`).join(", ");
+        if (val.length === 0) {
+          decls.push(`char p${i}[1] = {'\\0'};`);
+        } else {
+          decls.push(`char p${i}[] = {${chars}};`);
+        }
+        callArgs.push(`p${i}`);
+        if (!firstArrayInfo) firstArrayInfo = { varName: `p${i}`, sizeVar: `p${i}Size` };
+        if (hasSizeParam) {
+          decls.push(`int p${i}Size = ${val.length};`);
+          callArgs.push(`p${i}Size`);
+          i++;
+        }
+      } else {
+        const str = String(val ?? "");
+        decls.push(`char p${i}[] = ${JSON.stringify(str)};`);
+        callArgs.push(`p${i}`);
+        if (hasSizeParam) {
+          decls.push(`int p${i}Size = ${str.length};`);
+          callArgs.push(`p${i}Size`);
+          i++;
+        }
+      }
+    } else {
+      decls.push(`int p${i} = ${Number(val ?? 0)};`);
+      callArgs.push(`p${i}`);
+    }
+  }
+
+  let callAndPrint = "";
+  const callExpr = `${sig.methodName}(${callArgs.join(", ")})`;
+
+  if (sig.returnType === "void" && firstArrayInfo) {
+    callAndPrint = `
+    ${callExpr};
+    printf("[");
+    for (int i = 0; i < ${firstArrayInfo.sizeVar}; i++) {
+        if (i > 0) printf(",");
+        printf("\\"%c\\"", ${firstArrayInfo.varName}[i]);
+    }
+    printf("]\\n");`;
+  } else if (sig.returnType === "int*" && hasReturnSize) {
+    callAndPrint = `
+    int* res = ${callExpr};
+    printf("[");
+    for (int i = 0; i < returnSize; i++) {
+        if (i > 0) printf(",");
+        printf("%d", res[i]);
+    }
+    printf("]\\n");`;
+  } else if (sig.returnType === "char**" && hasReturnSize) {
+    callAndPrint = `
+    char** res = ${callExpr};
+    printf("[");
+    for (int i = 0; i < returnSize; i++) {
+        if (i > 0) printf(",");
+        printf("\\"%s\\"", res[i]);
+    }
+    printf("]\\n");`;
+  } else if (sig.returnType === "bool") {
+    callAndPrint = `
+    printf("%s\\n", ${callExpr} ? "true" : "false");`;
+  } else {
+    callAndPrint = `
+    printf("%d\\n", ${callExpr});`;
+  }
+
+  return `#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+
+${userCode}
+
+int main() {
+    ${decls.join("\n    ")}
+    ${callAndPrint}
+    return 0;
+}
+`;
 }
 
 function buildCppWrapper(userCode, args) {
@@ -256,6 +383,10 @@ __args = [${pyArgs}]
 __res = ${funcName}(*__args)
 print(json.dumps(__args[0] if __res is None else __res, separators=(",", ":")))
 `;
+  }
+
+  if (language === "c") {
+    return buildCWrapper(userCode, args);
   }
 
   if (language === "cpp") {

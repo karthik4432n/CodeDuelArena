@@ -21,7 +21,8 @@ import {
   CheckCircle2,
   XCircle,
   Activity,
-  ArrowLeft
+  ArrowLeft,
+  MessageSquare
 } from "lucide-react";
 
 function BattleRoom() {
@@ -58,6 +59,10 @@ function BattleRoom() {
   const [runResult, setRunResult] = useState(null);
   const [consoleError, setConsoleError] = useState(null);
   const [submissionHistory, setSubmissionHistory] = useState([]);
+
+  // Chat State
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState("");
 
   // End Game State
   const [roomMode, setRoomMode] = useState("ranked");
@@ -179,7 +184,12 @@ function BattleRoom() {
     socket.on("matchOver", (data) => {
       setMatchEnded(true);
       setMatchResult(data);
+      setChatMessages([]);
       refreshUser();
+    });
+
+    socket.on("chatMessage", (msg) => {
+      setChatMessages(prev => [...prev, msg]);
     });
 
     socket.on("opponentRematchRequested", () => {
@@ -194,6 +204,8 @@ function BattleRoom() {
       setRunResult(null);
       setConsoleError(null);
       setSubmissionHistory([]);
+      setChatMessages([]);
+      setChatInput("");
       setCode("");
       codeByLangRef.current = {};
       navigate(`/battle?roomId=${data.newRoomId}`, {
@@ -216,6 +228,7 @@ function BattleRoom() {
       socket.off("runResult");
       socket.off("submitResult");
       socket.off("matchOver");
+      socket.off("chatMessage");
       socket.off("opponentRematchRequested");
       socket.off("rematchStarted");
       socket.off("roomError");
@@ -272,6 +285,14 @@ function BattleRoom() {
     if (socket) {
       socket.emit("requestRematch", { roomId });
     }
+  };
+
+  const handleSendChat = (e) => {
+    e.preventDefault();
+    const clean = chatInput.trim();
+    if (!clean || !socket) return;
+    socket.emit("chatMessage", { roomId, message: clean.slice(0, 500) });
+    setChatInput("");
   };
 
   const formatTime = (sec) => {
@@ -380,7 +401,8 @@ function BattleRoom() {
             {[
               { id: "problem", label: "Problem Specs", icon: <BookOpen className="h-3.5 w-3.5" /> },
               { id: "opponent", label: "Opponent Details", icon: <Users className="h-3.5 w-3.5" /> },
-              { id: "submissions", label: "Submissions Log", icon: <Award className="h-3.5 w-3.5" /> }
+              { id: "submissions", label: "Submissions Log", icon: <Award className="h-3.5 w-3.5" /> },
+              { id: "chat", label: `Chat${chatMessages.length > 0 ? ` (${chatMessages.length})` : ""}`, icon: <MessageSquare className="h-3.5 w-3.5" /> }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -517,6 +539,55 @@ function BattleRoom() {
               </div>
             )}
 
+            {activeTab === "chat" && (
+              <div className="flex flex-col h-full min-h-[300px] space-y-4">
+                <h3 className="text-sm font-bold text-zinc-300">Live Duel Chat</h3>
+                <div className="flex-1 overflow-y-auto bg-zinc-900/35 border border-zinc-800/80 rounded-2xl p-4 space-y-3">
+                  {chatMessages.length === 0 ? (
+                    <p className="text-xs text-zinc-500 text-center py-8">
+                      No messages yet. Say GLHF to your opponent!
+                    </p>
+                  ) : (
+                    chatMessages.map((msg, idx) => {
+                      const isSelf = msg.userId === (user.id || user._id);
+                      return (
+                        <div key={idx} className={`flex flex-col ${isSelf ? "items-end" : "items-start"}`}>
+                          <span className="text-[10px] font-bold text-zinc-500 mb-0.5">
+                            {msg.username}
+                          </span>
+                          <div
+                            className={`max-w-[85%] rounded-xl px-3 py-2 text-xs break-words ${
+                              isSelf
+                                ? "bg-indigo-600/20 border border-indigo-500/30 text-indigo-100"
+                                : "bg-zinc-800/80 border border-zinc-700/50 text-zinc-200"
+                            }`}
+                          >
+                            {msg.message}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                <form onSubmit={handleSendChat} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    maxLength={500}
+                    placeholder="Send a message (max 500 chars)..."
+                    className="flex-1 h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500/50"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Send
+                  </button>
+                </form>
+              </div>
+            )}
+
           </div>
         </div>
 
@@ -536,6 +607,7 @@ function BattleRoom() {
                 onChange={handleLanguageChange}
                 className="bg-zinc-900 border border-zinc-800 text-xs rounded-lg px-2.5 py-1.5 text-zinc-300 outline-none focus:border-indigo-500/50"
               >
+                <option value="c">C (GCC)</option>
                 <option value="javascript">JavaScript</option>
                 <option value="python">Python 3</option>
                 <option value="cpp">C++ (GCC)</option>

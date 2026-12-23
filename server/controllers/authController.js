@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
+const nodemailer = require("nodemailer");
 const { getJwtSecret } = require("../utils/jwtSecret");
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -143,5 +144,92 @@ exports.getProfile = async (req, res) => {
   } catch (error) {
     console.error("Profile Fetch Error:", error);
     res.status(500).json({ message: "Server error occurred while fetching profile." });
+  }
+};
+
+exports.forgotPassword = async (req, res) => {
+  const genericMsg = "If an account with that email exists, a password reset link has been sent.";
+  try {
+    const { email } = req.body || {};
+    const trimmedEmail = String(email || "").trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
+    }
+
+    const user = await User.findOne({ email: trimmedEmail });
+    if (!user) {
+      return res.json({ message: genericMsg });
+    }
+
+    const resetToken = jwt.sign(
+      { id: user._id, purpose: "password_reset", v: String(user.password || "").slice(-8) },
+      getJwtSecret(),
+      { expiresIn: "1h" }
+    );
+
+    const smtpHost = (process.env.SMTP_HOST || "").trim();
+    const smtpPort = Number(process.env.SMTP_PORT || 587);
+    const smtpUser = (process.env.SMTP_USER || "").trim();
+    const smtpPass = (process.env.SMTP_PASS || "").trim();
+
+    if (smtpHost && smtpUser && smtpPass) {
+      const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").split(",")[0].trim();
+      const resetUrl = `${clientUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || smtpUser,
+        to: user.email,
+        subject: "CodeDuelArena — Password Reset",
+        text: `Reset your CodeDuelArena password (valid for 1 hour): ${resetUrl}`,
+      });
+    } else {
+      console.log("Password reset requested (SMTP not configured; no email sent)");
+    }
+
+    res.json({ message: genericMsg });
+  } catch (error) {
+    console.error("Forgot Password Error:", error.message);
+    res.json({ message: genericMsg });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+    if (!token || !password) {
+      return res.status(400).json({ message: "Reset token and new password are required." });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters." });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(String(token).trim(), getJwtSecret());
+    } catch {
+      return res.status(400).json({ message: "Invalid or expired reset token." });
+    }
+
+    if (decoded.purpose !== "password_reset" || !decoded.id) {
+      return res.status(400).json({ message: "Invalid reset token." });
+    }
+
+    const user = await User.findById(decoded.id);
+    if (!user || decoded.v !== String(user.password || "").slice(-8)) {
+      return res.status(400).json({ message: "Invalid or already used reset token." });
+    }
+
+    user.password = password;
+    await user.save();
+
+    res.json({ message: "Password has been reset successfully. You can now sign in." });
+  } catch (error) {
+    console.error("Reset Password Error:", error.message);
+    res.status(500).json({ message: "Server error occurred while resetting password." });
   }
 };

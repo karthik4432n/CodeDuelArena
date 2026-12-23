@@ -20,10 +20,11 @@ function calculateElo(playerElo, opponentElo, score) {
   return Math.round(K * (score - expected));
 }
 
-module.exports = (io) => {
+const socketHandler = (io) => {
   io.on("connection", (socket) => {
     let socketUser = null;
     let lastExecAt = 0;
+    let lastChatAt = 0;
     let customRoomTimestamps = [];
 
     // Helper to authenticate socket
@@ -412,6 +413,30 @@ module.exports = (io) => {
       socket.to(roomId).emit("opponentTyping", {
         codeLength,
         typing: true
+      });
+    });
+
+    // Duel chat message (rate limit 1/sec, max 500 chars)
+    socket.on("chatMessage", (data) => {
+      const now = Date.now();
+      if (now - lastChatAt < 1000) return;
+
+      const { roomId, message } = data || {};
+      const room = activeRooms.get(roomId);
+      if (!room || room.status !== "active") return;
+
+      const player = room.players.find(p => p.socketId === socket.id);
+      if (!player) return;
+
+      const cleanMsg = String(message || "").trim();
+      if (!cleanMsg) return;
+
+      lastChatAt = now;
+      io.to(roomId).emit("chatMessage", {
+        userId: player.userId,
+        username: player.username,
+        message: cleanMsg.slice(0, 500),
+        timestamp: now
       });
     });
 
@@ -814,3 +839,13 @@ module.exports = (io) => {
     }
   }
 };
+
+socketHandler.getActiveBattlesCount = () => {
+  let count = 0;
+  for (const room of activeRooms.values()) {
+    if (room.status === "active") count++;
+  }
+  return count;
+};
+
+module.exports = socketHandler;

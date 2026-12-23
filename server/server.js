@@ -9,6 +9,7 @@ const authRoutes = require("./routes/auth");
 const problemRoutes = require("./routes/problems");
 const matchRoutes = require("./routes/matches");
 const { seedProblems } = require("./controllers/problemController");
+const { getStats, getPublicProfile } = require("./controllers/matchController");
 const socketHandler = require("./socket");
 const { getJwtSecret } = require("./utils/jwtSecret");
 
@@ -61,6 +62,8 @@ const io = new Server(server, {
 app.use("/api/auth", authRoutes);
 app.use("/api/problems", problemRoutes);
 app.use("/api/matches", matchRoutes);
+app.get("/api/stats", getStats);
+app.get("/api/users/:username/public", getPublicProfile);
 
 // Basic health check endpoint
 app.get("/health", (req, res) => {

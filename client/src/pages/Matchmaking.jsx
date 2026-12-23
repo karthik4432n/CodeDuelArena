@@ -291,6 +291,7 @@ function Matchmaking() {
 
                       <div className="grid grid-cols-2 gap-2">
                         {[
+                          { id: "c", name: "C (GCC)" },
                           { id: "javascript", name: "JavaScript" },
                           { id: "python", name: "Python 3" },
                           { id: "cpp", name: "C++ (GCC)" },
@@ -347,6 +348,7 @@ function Matchmaking() {
                       </label>
                       <div className="grid grid-cols-2 gap-1.5">
                         {[
+                          { id: "c", name: "C (GCC)" },
                           { id: "javascript", name: "JavaScript" },
                           { id: "python", name: "Python 3" },
                           { id: "cpp", name: "C++ (GCC)" },

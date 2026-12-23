@@ -10,6 +10,12 @@ const Matchmaking = lazy(() => import("./pages/Matchmaking"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const PublicProfile = lazy(() => import("./pages/PublicProfile"));
+const Terms = lazy(() => import("./pages/LegalPages").then((m) => ({ default: m.Terms })));
+const Privacy = lazy(() => import("./pages/LegalPages").then((m) => ({ default: m.Privacy })));
+const Help = lazy(() => import("./pages/LegalPages").then((m) => ({ default: m.Help })));
 
 const PageLoader = () => (
   <div className="min-h-screen bg-[#070a13] flex flex-col items-center justify-center gap-4 text-zinc-500">
@@ -42,11 +48,17 @@ function AppContent() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-      {/* Public Pages */}
-      <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/leaderboard" element={<Leaderboard />} />
+        {/* Public Pages */}
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/profile/:username" element={<PublicProfile />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/help" element={<Help />} />
 
       {/* Private Pages */}
       <Route

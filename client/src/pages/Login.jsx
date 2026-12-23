@@ -96,6 +96,15 @@ function Login() {
             className="w-full h-12 bg-[#0e0e11] border border-zinc-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-4 text-sm text-zinc-200 outline-none transition-all duration-200 placeholder:text-zinc-500"
           />
 
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-xs text-amber-500 hover:text-amber-400 font-medium transition-colors"
+            >
+              Forgot password?
+            </Link>
+          </div>
+
           {/* Submit button */}
           <button
             type="submit"
@@ -113,8 +122,8 @@ function Login() {
         {/* Terms text */}
         <p className="text-zinc-500 text-xs text-center mt-1">
           By continuing, you agree to CodeDuelArena's{" "}
-          <a href="#" className="text-zinc-400 hover:underline">Terms</a> &{" "}
-          <a href="#" className="text-zinc-400 hover:underline">Privacy Policy</a>.
+          <Link to="/terms" className="text-zinc-400 hover:underline">Terms</Link> &{" "}
+          <Link to="/privacy" className="text-zinc-400 hover:underline">Privacy Policy</Link>.
         </p>
 
         {/* Footer redirect */}

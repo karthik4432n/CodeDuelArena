@@ -145,8 +145,8 @@ function Register() {
         {/* Terms text */}
         <p className="text-zinc-500 text-xs text-center mt-1">
           By continuing, you agree to CodeDuelArena's{" "}
-          <a href="#" className="text-zinc-400 hover:underline">Terms</a> &{" "}
-          <a href="#" className="text-zinc-400 hover:underline">Privacy Policy</a>.
+          <Link to="/terms" className="text-zinc-400 hover:underline">Terms</Link> &{" "}
+          <Link to="/privacy" className="text-zinc-400 hover:underline">Privacy Policy</Link>.
         </p>
 
         {/* Footer redirect */}
