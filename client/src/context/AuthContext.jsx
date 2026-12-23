@@ -19,6 +19,25 @@ export const AuthProvider = ({ children }) => {
   }
 
   // Load user profile on startup if token exists
+  const refreshUser = async () => {
+    const activeToken = token || localStorage.getItem("token");
+    if (!activeToken) return null;
+    try {
+      const res = await axios.get(`${API_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      const userData = res.data;
+      if (userData && !userData.id && userData._id) {
+        userData.id = userData._id;
+      }
+      setUser(userData);
+      return userData;
+    } catch (err) {
+      console.error("Failed to refresh user profile", err);
+      return null;
+    }
+  };
+
   useEffect(() => {
     const fetchUser = async () => {
       if (!token) {
@@ -92,7 +111,8 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    setUser
+    setUser,
+    refreshUser
   };
 
   return <AuthContext.Provider value={val}>{children}</AuthContext.Provider>;

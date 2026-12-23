@@ -1,6 +1,7 @@
 import React, { useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
+import { getTier } from "../utils/tiers";
 import { Terminal, Trophy, User as UserIcon, LogOut, Play } from "lucide-react";
 
 function Navbar() {
@@ -74,7 +75,7 @@ function Navbar() {
               <div className="hidden sm:flex flex-col text-right">
                 <span className="text-sm font-semibold text-zinc-300">{user.username}</span>
                 <span className="text-[9px] text-amber-500 font-bold uppercase tracking-wider">
-                  {user.winStreak > 0 ? `🔥 Streak ${user.winStreak}` : "Rookie"}
+                  {user.winStreak > 0 ? `🔥 Streak ${user.winStreak}` : getTier(user.elo).name}
                 </span>
               </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { SocketContext } from "../context/SocketContext";
 import Editor from "@monaco-editor/react";
@@ -25,12 +25,14 @@ import {
 } from "lucide-react";
 
 function BattleRoom() {
-  const { user } = useContext(AuthContext);
-  const { socket, connected } = useContext(SocketContext);
+  const { user, refreshUser } = useContext(AuthContext);
+  const { socket } = useContext(SocketContext);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   
   const roomId = searchParams.get("roomId");
+  const initialSelectedLanguage = location.state?.language || "javascript";
 
   // Battle Data
   const [problem, setProblem] = useState(null);
@@ -44,8 +46,10 @@ function BattleRoom() {
   const typingTimeoutRef = useRef(null);
 
   // Coding State
-  const [language, setLanguage] = useState("javascript");
+  const [language, setLanguage] = useState(initialSelectedLanguage);
   const [code, setCode] = useState("");
+  const languageRef = useRef(initialSelectedLanguage);
+  const codeByLangRef = useRef({});
   
   // Console Output State
   const [consoleOpen, setConsoleOpen] = useState(true);
@@ -57,6 +61,7 @@ function BattleRoom() {
 
   // End Game State
   const [roomMode, setRoomMode] = useState("ranked");
+  const [isPrivateRoom, setIsPrivateRoom] = useState(false);
   const [matchEnded, setMatchEnded] = useState(false);
   const [matchResult, setMatchResult] = useState(null);
   
@@ -74,6 +79,7 @@ function BattleRoom() {
       setProblem(data.problem);
       setTimeRemaining(data.timeRemaining);
       if (data.mode) setRoomMode(data.mode);
+      setIsPrivateRoom(Boolean(data.isPrivate));
       
       const totalCases = data.totalTestCases ?? (data.problem.testCases ? data.problem.testCases.length : 0);
       
@@ -89,10 +95,13 @@ function BattleRoom() {
         total: totalCases
       }));
 
-      // Load initial code template
-      if (data.problem.codeTemplates && data.problem.codeTemplates[language]) {
-        setCode(data.problem.codeTemplates[language]);
-      }
+      const activeLang = location.state?.language || data.language || languageRef.current || "javascript";
+      languageRef.current = activeLang;
+      setLanguage(activeLang);
+
+      const templates = data.problem.codeTemplates || {};
+      codeByLangRef.current = { ...templates };
+      setCode(templates[activeLang] || "");
     });
 
     socket.on("timerUpdate", (data) => {
@@ -156,7 +165,7 @@ function BattleRoom() {
             passed: data.passedCases,
             total: data.totalCases,
             solved: data.solvedAll,
-            language
+            language: languageRef.current
           },
           ...prev
         ]);
@@ -170,6 +179,7 @@ function BattleRoom() {
     socket.on("matchOver", (data) => {
       setMatchEnded(true);
       setMatchResult(data);
+      refreshUser();
     });
 
     socket.on("opponentRematchRequested", () => {
@@ -177,9 +187,19 @@ function BattleRoom() {
     });
 
     socket.on("rematchStarted", (data) => {
-      // Re-route to new rematch room!
-      navigate(`/battle?roomId=${data.newRoomId}`);
-      window.location.reload(); // Hard reload to wipe compiler console and timers cleanly
+      setMatchEnded(false);
+      setMatchResult(null);
+      setSelfWantsRematch(false);
+      setOppWantsRematch(false);
+      setRunResult(null);
+      setConsoleError(null);
+      setSubmissionHistory([]);
+      setCode("");
+      codeByLangRef.current = {};
+      navigate(`/battle?roomId=${data.newRoomId}`, {
+        replace: true,
+        state: { language: languageRef.current }
+      });
     });
 
     socket.on("roomError", (err) => {
@@ -201,23 +221,28 @@ function BattleRoom() {
       socket.off("roomError");
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     };
-  }, [socket, roomId, language, user.id, navigate]);
+  }, [socket, roomId, user.id, navigate]);
 
-  // Update starter code when language switches
+  // Update starter code when language switches (preserving per-language edits)
   const handleLanguageChange = (e) => {
     const nextLang = e.target.value;
+    codeByLangRef.current[language] = code;
+    languageRef.current = nextLang;
     setLanguage(nextLang);
-    if (problem && problem.codeTemplates && problem.codeTemplates[nextLang]) {
-      setCode(problem.codeTemplates[nextLang]);
-    }
+    const savedOrTemplate =
+      codeByLangRef.current[nextLang] ??
+      (problem?.codeTemplates?.[nextLang] || "");
+    setCode(savedOrTemplate);
   };
 
   // Capture keystrokes and broadcast length to opponent
   const handleCodeChange = (val) => {
-    setCode(val);
-    setSelfProgress(prev => ({ ...prev, codeLength: val.length }));
+    const nextVal = val || "";
+    setCode(nextVal);
+    codeByLangRef.current[languageRef.current] = nextVal;
+    setSelfProgress(prev => ({ ...prev, codeLength: nextVal.length }));
     if (socket) {
-      socket.emit("codeChange", { roomId, codeLength: val.length });
+      socket.emit("codeChange", { roomId, codeLength: nextVal.length });
     }
   };
 
@@ -269,7 +294,7 @@ function BattleRoom() {
   const oppPassedPct = oppProgress.total > 0 ? (oppProgress.passed / oppProgress.total) * 100 : 0;
 
   return (
-    <div className="min-h-screen bg-[#070a13] text-zinc-200 flex flex-col overflow-hidden select-none">
+    <div className="min-h-screen lg:h-screen bg-[#070a13] text-zinc-200 flex flex-col lg:overflow-hidden select-none">
       <Navbar />
 
       {/* Top Match Stats Info Ribbon */}
@@ -295,6 +320,15 @@ function BattleRoom() {
 
         {/* Center Arena Duel Clock */}
         <div className="flex items-center gap-3.5 px-6 py-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl">
+          <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
+            isPrivateRoom
+              ? "text-purple-400 border-purple-500/30 bg-purple-500/10"
+              : roomMode === "ranked"
+              ? "text-amber-400 border-amber-500/30 bg-amber-500/10"
+              : "text-zinc-400 border-zinc-700 bg-zinc-800/60"
+          }`}>
+            {isPrivateRoom ? "Friend Duel" : roomMode === "ranked" ? "Ranked" : "Casual"}
+          </span>
           <Clock className={`h-4.5 w-4.5 ${timeRemaining < 60 ? "text-rose-500 animate-pulse" : "text-indigo-400"}`} />
           <span className={`text-base font-black tabular-nums tracking-wide ${timeRemaining < 60 ? "text-rose-500" : "text-zinc-100"}`}>
             {formatTime(timeRemaining)}
@@ -336,7 +370,7 @@ function BattleRoom() {
       </div>
 
       {/* Main split dashboard panels */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 lg:overflow-hidden">
         
         {/* Left Side: Tabs console (Problem, Opponent, History) */}
         <div className="flex flex-col border-r border-zinc-800/80 bg-[#090d16]/30 overflow-hidden">
@@ -511,7 +545,7 @@ function BattleRoom() {
           </div>
 
           {/* Monaco Code Editor */}
-          <div className="flex-1 min-h-0 bg-[#070a13]">
+          <div className="flex-1 min-h-[300px] bg-[#070a13]">
             <Editor
               height="100%"
               language={language}
@@ -734,18 +768,33 @@ function BattleRoom() {
               {/* Rematch negotiation panel */}
               <div className="bg-[#111625] rounded-2xl p-5 border border-zinc-900 text-sm flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="text-left space-y-1">
-                  <div className="font-bold text-zinc-200">Want to settle the score?</div>
-                  <p className="text-xs text-zinc-500">Request a rematch using a new random coding task.</p>
+                  <div className="font-bold text-zinc-200 flex items-center gap-2">
+                    Want to settle the score?
+                    {oppWantsRematch && !selfWantsRematch && (
+                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 animate-pulse">
+                        Opponent wants a rematch!
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-500">
+                    {oppWantsRematch && !selfWantsRematch
+                      ? `${oppProgress.username} is waiting for you to accept.`
+                      : "Request a rematch using a new random coding task."}
+                  </p>
                 </div>
 
                 <div className="flex gap-3 w-full md:w-auto">
                   {!selfWantsRematch ? (
                     <button
                       onClick={handleRequestRematch}
-                      className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg transition-colors cursor-pointer border border-indigo-400/20"
+                      className={`flex-1 md:flex-none flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl font-bold text-xs shadow-lg transition-colors cursor-pointer border ${
+                        oppWantsRematch
+                          ? "bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/30"
+                          : "bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-400/20"
+                      }`}
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      Request Rematch
+                      {oppWantsRematch ? "Accept Rematch" : "Request Rematch"}
                     </button>
                   ) : (
                     <span className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-500 font-bold text-xs">

@@ -1,15 +1,22 @@
-import React, { useContext } from "react";
+import React, { useContext, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { SocketProvider } from "./context/SocketContext";
 
-import Home from "./pages/Home";
-import Dashboard from "./pages/Dashboard";
-import BattleRoom from "./pages/BattleRoom";
-import Matchmaking from "./pages/Matchmaking";
-import Leaderboard from "./pages/Leaderboard";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+const Home = lazy(() => import("./pages/Home"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const BattleRoom = lazy(() => import("./pages/BattleRoom"));
+const Matchmaking = lazy(() => import("./pages/Matchmaking"));
+const Leaderboard = lazy(() => import("./pages/Leaderboard"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+
+const PageLoader = () => (
+  <div className="min-h-screen bg-[#070a13] flex flex-col items-center justify-center gap-4 text-zinc-500">
+    <div className="h-8 w-8 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin"></div>
+    <span className="text-xs font-bold">Loading arena...</span>
+  </div>
+);
 
 // Protected Route wrapper component
 function ProtectedRoute({ children }) {
@@ -33,7 +40,8 @@ function ProtectedRoute({ children }) {
 
 function AppContent() {
   return (
-    <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
       {/* Public Pages */}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
@@ -68,7 +76,8 @@ function AppContent() {
 
       {/* Fallback redirect */}
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
 

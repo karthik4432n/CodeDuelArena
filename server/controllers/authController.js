@@ -2,6 +2,8 @@ const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../utils/jwtSecret");
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const generateToken = (id) => {
   return jwt.sign({ id }, getJwtSecret(), {
     expiresIn: "7d",
@@ -42,7 +44,9 @@ exports.register = async (req, res) => {
       return res.status(400).json({ message: "Email is already registered." });
     }
 
-    const usernameExists = await User.findOne({ username: trimmedUsername });
+    const usernameExists = await User.findOne({
+      username: new RegExp(`^${escapeRegex(trimmedUsername)}$`, "i"),
+    });
     if (usernameExists) {
       return res.status(400).json({ message: "Username is already taken." });
     }
@@ -84,11 +88,14 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: "Please fill in all fields." });
     }
 
-    const trimmedEmail = email.trim();
+    const trimmedEmail = String(email).trim();
 
-    // Find User by email or username
+    // Find User by email or username (case-insensitive)
     const user = await User.findOne({
-      $or: [{ email: trimmedEmail.toLowerCase() }, { username: trimmedEmail }],
+      $or: [
+        { email: trimmedEmail.toLowerCase() },
+        { username: new RegExp(`^${escapeRegex(trimmedEmail)}$`, "i") },
+      ],
     });
 
     if (!user) {

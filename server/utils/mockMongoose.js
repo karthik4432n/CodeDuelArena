@@ -299,21 +299,24 @@ function createModel(modelName) {
         const db = readDb();
         const items = db[collectionName];
 
+        const matchesValue = (itemVal, matchVal) => {
+          if (matchVal instanceof RegExp) {
+            return typeof itemVal === "string" && matchVal.test(itemVal);
+          }
+          if (typeof matchVal === "string" && typeof itemVal === "string") {
+            return itemVal.toLowerCase() === matchVal.toLowerCase();
+          }
+          return itemVal === matchVal;
+        };
+
         const item = items.find(item => {
           return Object.entries(query).every(([key, val]) => {
             if (key === "$or") {
               return val.some(orQuery => {
-                return Object.entries(orQuery).every(([orK, orV]) => {
-                  const itemVal = item[orK];
-                  const matchVal = orV;
-                  return itemVal && matchVal && itemVal.toLowerCase() === matchVal.toLowerCase();
-                });
+                return Object.entries(orQuery).every(([orK, orV]) => matchesValue(item[orK], orV));
               });
             }
-            if (typeof val === "string" && typeof item[key] === "string") {
-              return item[key].toLowerCase() === val.toLowerCase();
-            }
-            return item[key] === val;
+            return matchesValue(item[key], val);
           });
         });
 

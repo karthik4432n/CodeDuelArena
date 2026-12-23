@@ -59,11 +59,13 @@ function Matchmaking() {
         setCountdown(prev => prev - 1);
       }, 1000);
     } else if (matchFound && countdown === 0) {
-      // Redirect to Battle Room
-      navigate(`/battle?roomId=${matchDetails.roomId}`);
+      // Redirect to Battle Room with selected language
+      navigate(`/battle?roomId=${matchDetails.roomId}`, {
+        state: { language: matchDetails.language || language }
+      });
     }
     return () => clearInterval(interval);
-  }, [matchFound, countdown, matchDetails, navigate]);
+  }, [matchFound, countdown, matchDetails, navigate, language]);
 
   // Socket event hookups
   useEffect(() => {
@@ -126,7 +128,8 @@ function Matchmaking() {
       return;
     }
     socket.emit("createCustomRoom", {
-      token: localStorage.getItem("token")
+      token: localStorage.getItem("token"),
+      language
     });
   };
 
@@ -142,7 +145,8 @@ function Matchmaking() {
     }
     socket.emit("joinCustomRoom", {
       token: localStorage.getItem("token"),
-      roomCode: joinCodeInput.trim().toUpperCase()
+      roomCode: joinCodeInput.trim().toUpperCase(),
+      language
     });
   };
 
@@ -533,7 +537,7 @@ function Matchmaking() {
                     Match Found!
                   </h1>
                   <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider">
-                    {mode} mode • Starting battle room
+                    {matchDetails.mode || mode} mode • Starting battle room
                   </p>
                 </div>
 

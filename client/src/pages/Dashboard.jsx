@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import axios from "axios";
 import Navbar from "../components/Navbar";
+import { getTier } from "../utils/tiers";
 import { 
   Swords, 
   Flame, 
@@ -64,8 +65,8 @@ function Dashboard() {
             <div>
               <div className="flex items-center gap-2.5">
                 <h1 className="text-2xl font-black tracking-tight">{user.username}</h1>
-                <span className="text-xs bg-indigo-500/10 text-indigo-400 font-bold border border-indigo-500/20 px-2 py-0.5 rounded-full">
-                  Ranked Challenger
+                <span className={`text-xs font-bold border px-2 py-0.5 rounded-full ${getTier(user.elo).color}`}>
+                  {getTier(user.elo).name}
                 </span>
               </div>
               <p className="text-zinc-400 text-xs mt-1.5 flex items-center gap-1.5">

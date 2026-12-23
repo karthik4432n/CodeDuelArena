@@ -64,7 +64,7 @@ module.exports = (io) => {
             elo: user.elo
           },
           mode: mode || "ranked",
-          language: language || "c",
+          language: language || "javascript",
           joinedAt: new Date()
         };
 
@@ -106,6 +106,7 @@ module.exports = (io) => {
                 userId: queueItem.user.id,
                 username: queueItem.user.username,
                 elo: queueItem.user.elo,
+                language: queueItem.language,
                 passed: 0,
                 codeLength: 0,
                 submissions: 0
@@ -115,6 +116,7 @@ module.exports = (io) => {
                 userId: opponent.user.id,
                 username: opponent.user.username,
                 elo: opponent.user.elo,
+                language: opponent.language,
                 passed: 0,
                 codeLength: 0,
                 submissions: 0
@@ -130,14 +132,16 @@ module.exports = (io) => {
             roomId,
             opponent: opponent.user,
             problemId: randomProblem._id,
-            mode: queueItem.mode
+            mode: queueItem.mode,
+            language: queueItem.language
           });
 
           opponent.socket.emit("matchFound", {
             roomId,
             opponent: queueItem.user,
             problemId: randomProblem._id,
-            mode: queueItem.mode
+            mode: queueItem.mode,
+            language: opponent.language
           });
 
           console.log(`Match Created: ${roomId} between ${user.username} and ${opponent.user.username}`);
@@ -169,7 +173,7 @@ module.exports = (io) => {
       }
       customRoomTimestamps.push(now);
 
-      const { token } = data || {};
+      const { token, language } = data || {};
       const userId = authenticateSocket(token);
 
       if (!userId) {
@@ -216,6 +220,7 @@ module.exports = (io) => {
               userId: user._id.toString(),
               username: user.username,
               elo: user.elo,
+              language: language || "javascript",
               passed: 0,
               codeLength: 0,
               submissions: 0,
@@ -238,7 +243,7 @@ module.exports = (io) => {
 
     // Join Custom Room
     socket.on("joinCustomRoom", async (data) => {
-      const { token, roomCode } = data;
+      const { token, roomCode, language } = data || {};
       const userId = authenticateSocket(token);
 
       if (!userId) {
@@ -275,12 +280,15 @@ module.exports = (io) => {
 
         const host = targetRoom.players[0];
 
+        const guestLanguage = language || "javascript";
+
         // Update room state
         targetRoom.players.push({
           socketId: socket.id,
           userId: user._id.toString(),
           username: user.username,
           elo: user.elo,
+          language: guestLanguage,
           passed: 0,
           codeLength: 0,
           submissions: 0,
@@ -295,14 +303,16 @@ module.exports = (io) => {
           roomId: targetRoom.roomId,
           opponent: { id: user._id.toString(), username: user.username, elo: user.elo },
           problemId: targetRoom.problem._id,
-          mode: targetRoom.mode
+          mode: targetRoom.mode,
+          language: host.language || "javascript"
         });
 
         socket.emit("matchFound", {
           roomId: targetRoom.roomId,
           opponent: { id: host.userId, username: host.username, elo: host.elo },
           problemId: targetRoom.problem._id,
-          mode: targetRoom.mode
+          mode: targetRoom.mode,
+          language: guestLanguage
         });
 
         console.log(`Custom Match Started: ${targetRoom.roomId} between ${host.username} and ${user.username}`);
@@ -358,10 +368,13 @@ module.exports = (io) => {
           self: {
             username: player.username,
             elo: player.elo,
+            language: player.language || "javascript",
             passed: player.passed,
             codeLength: player.codeLength,
             submissions: player.submissions
           },
+          language: player.language || "javascript",
+          isPrivate: Boolean(room.roomCode),
           status: room.status,
           mode: room.mode
         });
@@ -626,24 +639,40 @@ module.exports = (io) => {
   // Setup Rematch
   async function setupRematch(oldRoom) {
     try {
+      if (oldRoom.cleanupTimeout) {
+        clearTimeout(oldRoom.cleanupTimeout);
+        oldRoom.cleanupTimeout = null;
+      }
+
       const problems = await Problem.find();
       const randomProblem = problems[Math.floor(Math.random() * problems.length)];
-      const newRoomId = `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const newRoomId = oldRoom.roomCode
+        ? `room_custom_rematch_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`
+        : `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+      const freshPlayers = await Promise.all(
+        oldRoom.players.map(async (p) => {
+          const freshUser = await User.findById(p.userId);
+          return {
+            socketId: p.socketId,
+            userId: p.userId,
+            username: p.username,
+            elo: freshUser ? freshUser.elo : p.elo,
+            language: p.language || "javascript",
+            passed: 0,
+            codeLength: 0,
+            submissions: 0,
+          };
+        })
+      );
 
       // Create new room layout
       const newRoom = {
         roomId: newRoomId,
+        roomCode: oldRoom.roomCode ? `REMATCH_${oldRoom.roomCode}` : undefined,
         mode: oldRoom.mode,
         problem: randomProblem,
-        players: oldRoom.players.map(p => ({
-          socketId: p.socketId,
-          userId: p.userId,
-          username: p.username,
-          elo: p.elo, // Ideally load fresh ELO
-          passed: 0,
-          codeLength: 0,
-          submissions: 0
-        })),
+        players: freshPlayers,
         timeRemaining: 600,
         status: "active",
         timerInterval: null
@@ -657,6 +686,7 @@ module.exports = (io) => {
         problemId: randomProblem._id
       });
 
+      activeRooms.delete(oldRoom.roomId);
       console.log(`Rematch started: ${newRoomId} from old room ${oldRoom.roomId}`);
     } catch (err) {
       console.error("Error setting up rematch", err);
@@ -774,6 +804,11 @@ module.exports = (io) => {
       });
 
       console.log(`Match Ended: ${room.roomId}. Winner: ${winnerId || "Draw"}`);
+
+      // Clean up completed room after 5-minute rematch TTL
+      room.cleanupTimeout = setTimeout(() => {
+        activeRooms.delete(room.roomId);
+      }, 5 * 60 * 1000);
     } catch (err) {
       console.error("Error finalizing match:", err);
     }
