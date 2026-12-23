@@ -3,6 +3,7 @@ const User = require("../models/User");
 const Problem = require("../models/Problem");
 const Match = require("../models/Match");
 const { evaluateCode } = require("../utils/judge0");
+const { getJwtSecret } = require("../utils/jwtSecret");
 
 // Matchmaking Queue
 // Array of { socket, user: { id, username, elo }, mode, language, joinedAt }
@@ -22,11 +23,13 @@ function calculateElo(playerElo, opponentElo, score) {
 module.exports = (io) => {
   io.on("connection", (socket) => {
     let socketUser = null;
+    let lastExecAt = 0;
+    let customRoomTimestamps = [];
 
     // Helper to authenticate socket
     const authenticateSocket = (token) => {
       try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || "code_duel_secret_key");
+        const decoded = jwt.verify(token, getJwtSecret());
         return decoded.id;
       } catch (err) {
         return null;
@@ -159,7 +162,14 @@ module.exports = (io) => {
 
     // Create Custom Room
     socket.on("createCustomRoom", async (data) => {
-      const { token } = data;
+      const now = Date.now();
+      customRoomTimestamps = customRoomTimestamps.filter((ts) => now - ts < 60000);
+      if (customRoomTimestamps.length >= 5) {
+        return socket.emit("queueError", { message: "Too many rooms created. Please wait a minute." });
+      }
+      customRoomTimestamps.push(now);
+
+      const { token } = data || {};
       const userId = authenticateSocket(token);
 
       if (!userId) {
@@ -325,15 +335,20 @@ module.exports = (io) => {
       player.socketId = socket.id;
       socket.join(roomId);
 
-      // Fetch fresh problem data
+      // Fetch fresh problem data (strip hidden test cases before sending to client)
       try {
         const fullProblem = await Problem.findById(room.problem._id);
+        const problemObj = typeof fullProblem.toObject === "function" ? fullProblem.toObject() : { ...fullProblem };
+        const totalTestCases = (problemObj.testCases || []).length;
+        problemObj.testCases = (problemObj.testCases || []).filter((tc) => tc.isPublic);
         const opponent = room.players.find(p => p.userId !== userId);
 
         socket.emit("roomInfo", {
-          problem: fullProblem,
+          problem: problemObj,
+          totalTestCases,
           timeRemaining: room.timeRemaining,
           opponent: {
+            userId: opponent.userId,
             username: opponent.username,
             elo: opponent.elo,
             passed: opponent.passed,
@@ -389,7 +404,13 @@ module.exports = (io) => {
 
     // Run custom/public test cases
     socket.on("runCode", async (data) => {
-      const { roomId, code, language } = data;
+      const now = Date.now();
+      if (now - lastExecAt < 2000) {
+        return socket.emit("runResult", { success: false, message: "Please wait 2 seconds between runs." });
+      }
+      lastExecAt = now;
+
+      const { roomId, code, language } = data || {};
       const room = activeRooms.get(roomId);
       if (!room || room.status !== "active") {
         return socket.emit("runResult", { success: false, message: "Room not active" });
@@ -398,6 +419,14 @@ module.exports = (io) => {
       const player = room.players.find(p => p.socketId === socket.id);
       if (!player) return;
 
+      if (!code || !String(code).trim()) {
+        return socket.emit("runResult", { success: false, message: "Write some code first" });
+      }
+
+      if (Buffer.byteLength(String(code), "utf8") > 50 * 1024) {
+        return socket.emit("runResult", { success: false, message: "Code exceeds 50 KB size limit" });
+      }
+
       socket.emit("compiling", { message: "Running code against public test cases..." });
 
       try {
@@ -405,7 +434,11 @@ module.exports = (io) => {
         const publicCases = fullProblem.testCases.filter(tc => tc.isPublic);
 
         const evaluation = await evaluateCode(code, language, fullProblem, publicCases);
-        
+
+        if (!evaluation.success) {
+          return socket.emit("runResult", { success: false, message: evaluation.message });
+        }
+
         socket.emit("runResult", {
           success: true,
           totalCases: evaluation.totalCases,
@@ -419,7 +452,13 @@ module.exports = (io) => {
 
     // Submit final solution
     socket.on("submitCode", async (data) => {
-      const { roomId, code, language } = data;
+      const now = Date.now();
+      if (now - lastExecAt < 2000) {
+        return socket.emit("submitResult", { success: false, message: "Please wait 2 seconds between submissions." });
+      }
+      lastExecAt = now;
+
+      const { roomId, code, language } = data || {};
       const room = activeRooms.get(roomId);
       
       if (!room || room.status !== "active") {
@@ -429,6 +468,14 @@ module.exports = (io) => {
       const player = room.players.find(p => p.socketId === socket.id);
       if (!player) return;
 
+      if (!code || !String(code).trim()) {
+        return socket.emit("submitResult", { success: false, message: "Write some code first" });
+      }
+
+      if (Buffer.byteLength(String(code), "utf8") > 50 * 1024) {
+        return socket.emit("submitResult", { success: false, message: "Code exceeds 50 KB size limit" });
+      }
+
       player.submissions++;
       socket.emit("compiling", { message: "Submitting solution to battle server..." });
 
@@ -437,6 +484,10 @@ module.exports = (io) => {
         const allCases = fullProblem.testCases;
 
         const evaluation = await evaluateCode(code, language, fullProblem, allCases);
+
+        if (!evaluation.success) {
+          return socket.emit("submitResult", { success: false, message: evaluation.message });
+        }
 
         player.passed = evaluation.passedCases;
         

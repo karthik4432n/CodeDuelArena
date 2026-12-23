@@ -16,7 +16,9 @@ exports.getProblemById = async (req, res) => {
     if (!problem) {
       return res.status(404).json({ message: "Problem not found." });
     }
-    res.json(problem);
+    const problemObj = typeof problem.toObject === "function" ? problem.toObject() : { ...problem };
+    problemObj.testCases = (problemObj.testCases || []).filter((tc) => tc.isPublic);
+    res.json(problemObj);
   } catch (error) {
     console.error("Get Problem ID Error:", error);
     res.status(500).json({ message: "Server error occurred while fetching problem." });

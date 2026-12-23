@@ -6,18 +6,21 @@ const compiledModels = {};
 
 const db = {
   Schema: mongoose.Schema,
-  
-  // Connect method: checks MongoDB connection. Falls back to mock on failure.
+  isUsingMock: () => useMock,
+
+  // Connect method: checks MongoDB connection. Fails fast in production; falls back to mock in dev.
   connect: async (uri) => {
     try {
-      console.log(`Connecting to MongoDB at ${uri}...`);
-      // Use a short selection timeout so it falls back quickly in development if mongo is down
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 2000 });
+      console.log(`Connecting to MongoDB...`);
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
       console.log("Connected to MongoDB successfully!");
       useMock = false;
     } catch (err) {
-      console.error("MongoDB Connection Error details:", err);
-      console.warn("MongoDB connection failed! Falling back to local JSON database.");
+      if (process.env.NODE_ENV === "production") {
+        console.error("CRITICAL: MongoDB connection failed in production. Exiting.", err.message);
+        process.exit(1);
+      }
+      console.warn("MongoDB connection failed! Falling back to local JSON database (development only).");
       useMock = true;
       await mockMongoose.connect();
     }

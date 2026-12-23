@@ -27,7 +27,11 @@ export const AuthProvider = ({ children }) => {
       }
       try {
         const res = await axios.get(`${API_URL}/auth/me`);
-        setUser(res.data);
+        const userData = res.data;
+        if (userData && !userData.id && userData._id) {
+          userData.id = userData._id;
+        }
+        setUser(userData);
       } catch (err) {
         console.error("Failed to load user session", err);
         logout();

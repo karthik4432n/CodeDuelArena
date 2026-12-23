@@ -10,26 +10,50 @@ const problemRoutes = require("./routes/problems");
 const matchRoutes = require("./routes/matches");
 const { seedProblems } = require("./controllers/problemController");
 const socketHandler = require("./socket");
+const { getJwtSecret } = require("./utils/jwtSecret");
+
+// Fail fast in production if JWT_SECRET is missing
+getJwtSecret();
 
 const app = express();
 const server = http.createServer(app);
 
+const allowedOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const isOriginAllowed = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (process.env.NODE_ENV !== "production" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    return true;
+  }
+  return false;
+};
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (isOriginAllowed(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true,
+};
+
 // Enable CORS for frontend connection
-app.use(
-  cors({
-    origin: "*", // Adjust in production to frontend build URI
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
 
 app.use(express.json());
 
 // Socket.IO Setup
 const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: corsOptions.origin,
     methods: ["GET", "POST"],
+    credentials: true,
   },
 });
 
@@ -50,8 +74,10 @@ const PORT = process.env.PORT || 5000;
 mongoose
   .connect(MONGODB_URI)
   .then(async () => {
-    console.log("Connected to MongoDB successfully!");
-    
+    if (mongoose.isUsingMock()) {
+      console.log("Running with local JSON database fallback (development only).");
+    }
+
     // Seed problems if empty
     await seedProblems();
     

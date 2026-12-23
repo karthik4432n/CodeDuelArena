@@ -27,7 +27,7 @@ function Matchmaking() {
   const [inQueue, setInQueue] = useState(false);
   const [queueTime, setQueueTime] = useState(0);
   const [mode, setMode] = useState("ranked");
-  const [language, setLanguage] = useState("c");
+  const [language, setLanguage] = useState("javascript");
   
   const [matchFound, setMatchFound] = useState(false);
   const [matchDetails, setMatchDetails] = useState(null);
@@ -287,7 +287,7 @@ function Matchmaking() {
 
                       <div className="grid grid-cols-2 gap-2">
                         {[
-                          { id: "c", name: "C (GCC)" },
+                          { id: "javascript", name: "JavaScript" },
                           { id: "python", name: "Python 3" },
                           { id: "cpp", name: "C++ (GCC)" },
                           { id: "java", name: "Java (JDK)" }
@@ -343,7 +343,7 @@ function Matchmaking() {
                       </label>
                       <div className="grid grid-cols-2 gap-1.5">
                         {[
-                          { id: "c", name: "C (GCC)" },
+                          { id: "javascript", name: "JavaScript" },
                           { id: "python", name: "Python 3" },
                           { id: "cpp", name: "C++ (GCC)" },
                           { id: "java", name: "Java (JDK)" }

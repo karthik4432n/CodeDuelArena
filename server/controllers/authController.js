@@ -1,8 +1,9 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
+const { getJwtSecret } = require("../utils/jwtSecret");
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || "code_duel_secret_key", {
+  return jwt.sign({ id }, getJwtSecret(), {
     expiresIn: "7d",
   });
 };
@@ -19,8 +20,17 @@ exports.register = async (req, res) => {
       return res.status(400).json({ message: "Username cannot contain spaces." });
     }
 
-    const trimmedUsername = username.trim();
-    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedUsername = String(username).trim();
+    if (trimmedUsername.length < 3 || trimmedUsername.length > 20 || !/^[a-zA-Z0-9_]+$/.test(trimmedUsername)) {
+      return res.status(400).json({
+        message: "Username must be 3-20 characters and contain only letters, numbers, and underscores.",
+      });
+    }
+
+    const trimmedEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
+    }
 
     if (password.length < 6) {
       return res.status(400).json({ message: "Password must be at least 6 characters." });
@@ -120,7 +130,9 @@ exports.getProfile = async (req, res) => {
       return res.status(404).json({ message: "User not found." });
     }
 
-    res.json(user);
+    const userObj = typeof user.toObject === "function" ? user.toObject() : { ...user };
+    userObj.id = userObj._id;
+    res.json(userObj);
   } catch (error) {
     console.error("Profile Fetch Error:", error);
     res.status(500).json({ message: "Server error occurred while fetching profile." });

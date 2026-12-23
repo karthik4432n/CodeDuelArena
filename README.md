@@ -220,12 +220,31 @@ npm run dev
 
 ## Backend `.env`
 
+See `server/.env.example` for all supported variable names:
+
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_uri
+NODE_ENV=development
+MONGODB_URI=your_mongodb_uri
 JWT_SECRET=your_secret_key
-JUDGE0_API_KEY=your_api_key
+CLIENT_URL=http://localhost:5173
+JUDGE0_PRIMARY_URL=
+JUDGE0_PRIMARY_KEY=
+JUDGE0_SECONDARY_URL=
+JUDGE0_SECONDARY_KEY=
+RAPIDAPI_KEY=
+RAPIDAPI_HOST=
 ```
+
+### Code Execution Providers & Fallback Order
+
+CodeDuelArena supports two Judge0-compatible execution providers with automatic fallback:
+
+1. **Primary provider (`JUDGE0_PRIMARY_URL` + `JUDGE0_PRIMARY_KEY`)** — tried first for every submission.
+2. **Secondary provider (`JUDGE0_SECONDARY_URL` + `JUDGE0_SECONDARY_KEY`)** — used automatically if primary fails with HTTP `429` (quota exhausted), `401`/`403` (rejected key), `5xx`, network error, or timeout.
+   - Backward compatibility: if `JUDGE0_SECONDARY_*` is not set, `RAPIDAPI_KEY` (or `JUDGE0_API_KEY`) is used as the secondary RapidAPI Judge0 provider (defaulting to `https://judge0-ce.p.rapidapi.com` with `x-rapidapi-host`).
+3. **Cooldown:** If the primary provider returns `429`, it is skipped for 10 minutes before being retried.
+4. **No fallback on judged results:** Normal verdicts (`Accepted`, `Wrong Answer`, `Compilation Error`, `Runtime Error`, `Time Limit Exceeded`) are final and do not trigger fallback.
 
 ---
 

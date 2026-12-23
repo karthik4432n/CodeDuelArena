@@ -44,7 +44,7 @@ function BattleRoom() {
   const typingTimeoutRef = useRef(null);
 
   // Coding State
-  const [language, setLanguage] = useState("c");
+  const [language, setLanguage] = useState("javascript");
   const [code, setCode] = useState("");
   
   // Console Output State
@@ -52,9 +52,11 @@ function BattleRoom() {
   const [isCompiling, setIsCompiling] = useState(false);
   const [compileMessage, setCompileMessage] = useState("");
   const [runResult, setRunResult] = useState(null);
+  const [consoleError, setConsoleError] = useState(null);
   const [submissionHistory, setSubmissionHistory] = useState([]);
 
   // End Game State
+  const [roomMode, setRoomMode] = useState("ranked");
   const [matchEnded, setMatchEnded] = useState(false);
   const [matchResult, setMatchResult] = useState(null);
   
@@ -71,8 +73,9 @@ function BattleRoom() {
     socket.on("roomInfo", (data) => {
       setProblem(data.problem);
       setTimeRemaining(data.timeRemaining);
+      if (data.mode) setRoomMode(data.mode);
       
-      const totalCases = data.problem.testCases ? data.problem.testCases.length : 0;
+      const totalCases = data.totalTestCases ?? (data.problem.testCases ? data.problem.testCases.length : 0);
       
       setSelfProgress(prev => ({
         ...prev,
@@ -119,22 +122,27 @@ function BattleRoom() {
 
     socket.on("compiling", (data) => {
       setIsCompiling(true);
+      setConsoleError(null);
       setCompileMessage(data.message);
     });
 
     socket.on("runResult", (data) => {
       setIsCompiling(false);
       if (data.success) {
+        setConsoleError(null);
         setRunResult({ type: "run", ...data });
         setConsoleOpen(true);
       } else {
-        alert(data.message || "Failed to execute code");
+        setRunResult(null);
+        setConsoleError(data.message || "Failed to execute code");
+        setConsoleOpen(true);
       }
     });
 
     socket.on("submitResult", (data) => {
       setIsCompiling(false);
       if (data.success) {
+        setConsoleError(null);
         setRunResult({ type: "submit", ...data });
         setConsoleOpen(true);
         
@@ -153,7 +161,9 @@ function BattleRoom() {
           ...prev
         ]);
       } else {
-        alert(data.message || "Failed to submit code");
+        setRunResult(null);
+        setConsoleError(data.message || "Failed to submit code");
+        setConsoleOpen(true);
       }
     });
 
@@ -492,7 +502,7 @@ function BattleRoom() {
                 onChange={handleLanguageChange}
                 className="bg-zinc-900 border border-zinc-800 text-xs rounded-lg px-2.5 py-1.5 text-zinc-300 outline-none focus:border-indigo-500/50"
               >
-                <option value="c">C (GCC)</option>
+                <option value="javascript">JavaScript</option>
                 <option value="python">Python 3</option>
                 <option value="cpp">C++ (GCC)</option>
                 <option value="java">Java (OpenJDK)</option>
@@ -569,6 +579,11 @@ function BattleRoom() {
                   <div className="flex items-center gap-3 text-indigo-400 font-bold">
                     <span className="h-4 w-4 border-2 border-indigo-500/20 border-t-indigo-400 rounded-full animate-spin"></span>
                     <span>{compileMessage}</span>
+                  </div>
+                ) : consoleError ? (
+                  <div className="flex items-center gap-2 text-rose-400 font-bold bg-rose-500/10 border border-rose-500/20 px-3 py-2.5 rounded-xl">
+                    <XCircle className="h-4 w-4 shrink-0" />
+                    <span>{consoleError}</span>
                   </div>
                 ) : runResult ? (
                   <div className="space-y-4">
@@ -680,12 +695,16 @@ function BattleRoom() {
                   {/* Elo Shift */}
                   <div className="flex items-center gap-1.5 mt-2">
                     <span className="text-xs text-zinc-500">ELO Rating:</span>
-                    <span className={`text-xs font-black ${
-                      matchResult.results[user.id].eloChange >= 0 ? "text-emerald-400" : "text-rose-400"
-                    }`}>
-                      {matchResult.results[user.id].newElo} 
-                      ({matchResult.results[user.id].eloChange >= 0 ? "+" : ""}{matchResult.results[user.id].eloChange})
-                    </span>
+                    {roomMode !== "ranked" ? (
+                      <span className="text-xs font-bold text-zinc-400">Unrated</span>
+                    ) : (
+                      <span className={`text-xs font-black ${
+                        (matchResult.results[user.id]?.eloChange || 0) >= 0 ? "text-emerald-400" : "text-rose-400"
+                      }`}>
+                        {matchResult.results[user.id]?.newElo ?? user.elo}{" "}
+                        ({(matchResult.results[user.id]?.eloChange || 0) >= 0 ? "+" : ""}{matchResult.results[user.id]?.eloChange || 0})
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -698,12 +717,16 @@ function BattleRoom() {
                   {/* Elo Shift */}
                   <div className="flex items-center gap-1.5 mt-2">
                     <span className="text-xs text-zinc-500">ELO Rating:</span>
-                    <span className={`text-xs font-black ${
-                      (matchResult.results[oppProgress.userId]?.eloChange || 0) >= 0 ? "text-emerald-400" : "text-rose-400"
-                    }`}>
-                      {matchResult.results[oppProgress.userId]?.newElo || 1000} 
-                      ({(matchResult.results[oppProgress.userId]?.eloChange || 0) >= 0 ? "+" : ""}{matchResult.results[oppProgress.userId]?.eloChange || 0})
-                    </span>
+                    {roomMode !== "ranked" ? (
+                      <span className="text-xs font-bold text-zinc-400">Unrated</span>
+                    ) : (
+                      <span className={`text-xs font-black ${
+                        (matchResult.results[oppProgress.userId]?.eloChange || 0) >= 0 ? "text-emerald-400" : "text-rose-400"
+                      }`}>
+                        {matchResult.results[oppProgress.userId]?.newElo || 1000}{" "}
+                        ({(matchResult.results[oppProgress.userId]?.eloChange || 0) >= 0 ? "+" : ""}{matchResult.results[oppProgress.userId]?.eloChange || 0})
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
