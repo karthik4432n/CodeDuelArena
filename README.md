@@ -19,26 +19,31 @@ From landing page to bragging rights in under a minute:
 2. **Pick your mode & language** — Queue up for Ranked or Casual, and lock in your starting language.  
    ![Battle Lobby mode and language selector](docs/screenshots/lobby.png)
 
-3. **Challenge a friend** — Spin up a 6-character private lobby code and send it to your rival.  
-   ![Friend Duel private room setup](docs/screenshots/friend-duel.png)
-
-4. **Hunting for an opponent** — Live matchmaking pairs you with a coder near your ELO.  
-   ![Searching for opponent queue](docs/screenshots/searching.png)
-
-5. **Lock eyes before the bell** — Pre-battle VS card and a 5-second countdown.  
-   ![Match Found VS screen](docs/screenshots/match-found.png)
-
-6. **Code under pressure** — Monaco editor, 10-minute timer, live opponent typing/progress, duel chat, and test console.  
+3. **Code under pressure** — Monaco editor, 10-minute timer, live opponent typing/progress, duel chat, and test console.  
    ![Battle Room with editor, problem specs, and console](docs/screenshots/battle.png)
 
-7. **Claim the win (or demand a rematch)** — Post-match scorecard, ELO shift, and instant rematch button.  
+4. **Claim the win (or demand a rematch)** — Post-match scorecard, ELO shift, and instant rematch button.  
    ![Victory screen with ELO change and rematch option](docs/screenshots/victory.png)
 
-8. **Track your grind** — Personal ELO, win rate, active streak, match history, and solved tasks.  
-   ![Player Dashboard with stats and match history](docs/screenshots/dashboard.png)
-
-9. **Climb the ladder** — Global top-50 rankings with tiers from Silver to Grandmaster.  
+5. **Climb the ladder** — Global top-50 rankings with tiers from Silver to Grandmaster.  
    ![Global Leaderboard rankings](docs/screenshots/leaderboard.png)
+
+<details>
+<summary>📸 More screenshots</summary>
+
+- **Challenge a friend** — Spin up a 6-character private lobby code and send it to your rival.  
+  ![Friend Duel private room setup](docs/screenshots/friend-duel.png)
+
+- **Hunting for an opponent** — Live matchmaking pairs you with a coder near your ELO.  
+  ![Searching for opponent queue](docs/screenshots/searching.png)
+
+- **Lock eyes before the bell** — Pre-battle VS card and a 5-second countdown.  
+  ![Match Found VS screen](docs/screenshots/match-found.png)
+
+- **Track your grind** — Personal ELO, win rate, active streak, match history, and solved tasks.  
+  ![Player Dashboard with stats and match history](docs/screenshots/dashboard.png)
+
+</details>
 
 ---
 
