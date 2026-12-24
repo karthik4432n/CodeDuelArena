@@ -1,66 +1,110 @@
-# CodeDuelArena
+# ⚔️ CodeDuelArena
 
-CodeDuelArena is a real-time 1v1 competitive coding platform inspired by LeetCode contests, built for live coding battles.
+**Think you're fast? Prove it.**
 
-Players compete head-to-head on DSA problems with live matchmaking, private friend duels, real-time chat, ELO rankings, and multi-language code execution.
+Real-time 1v1 coding battles — same problem, same clock, first correct solution takes the glory.
 
----
-
-## Live Deployment
-
-- **Frontend (Render):** `https://codeduelarena-1.onrender.com`
-- **Backend API & Socket.IO (Render):** `https://codeduelarena-edhn.onrender.com`
+### 👉 [Play the Live Demo](https://codeduelarena-1.onrender.com)
+> *Heads up: the app runs on Render's free tier, so the first request may take a few seconds to wake up.*
 
 ---
 
-## Tech Stack
+## 🎬 60-second tour
 
-- **Frontend:** React 19, Vite 8, Tailwind CSS v4, Framer Motion, React Router DOM, Monaco Editor, Socket.IO Client, Axios
-- **Backend:** Node.js, Express, Socket.IO, Mongoose, JWT (`jsonwebtoken`), `bcryptjs`, `express-rate-limit`, `nodemailer`
-- **Database:** MongoDB Atlas (with automatic local JSON fallback in development only)
-- **Code Execution:** Judge0-compatible APIs (Primary + Secondary automatic fallback)
+From landing page to bragging rights in under a minute:
+
+1. **Step into the arena** — See live coder stats and jump straight in.  
+   ![CodeDuelArena home page](docs/screenshots/home.png)
+
+2. **Pick your mode & language** — Queue up for Ranked or Casual, and lock in your starting language.  
+   ![Battle Lobby mode and language selector](docs/screenshots/lobby.png)
+
+3. **Challenge a friend** — Spin up a 6-character private lobby code and send it to your rival.  
+   ![Friend Duel private room setup](docs/screenshots/friend-duel.png)
+
+4. **Hunting for an opponent** — Live matchmaking pairs you with a coder near your ELO.  
+   ![Searching for opponent queue](docs/screenshots/searching.png)
+
+5. **Lock eyes before the bell** — Pre-battle VS card and a 5-second countdown.  
+   ![Match Found VS screen](docs/screenshots/match-found.png)
+
+6. **Code under pressure** — Monaco editor, 10-minute timer, live opponent typing/progress, duel chat, and test console.  
+   ![Battle Room with editor, problem specs, and console](docs/screenshots/battle.png)
+
+7. **Claim the win (or demand a rematch)** — Post-match scorecard, ELO shift, and instant rematch button.  
+   ![Victory screen with ELO change and rematch option](docs/screenshots/victory.png)
+
+8. **Track your grind** — Personal ELO, win rate, active streak, match history, and solved tasks.  
+   ![Player Dashboard with stats and match history](docs/screenshots/dashboard.png)
+
+9. **Climb the ladder** — Global top-50 rankings with tiers from Silver to Grandmaster.  
+   ![Global Leaderboard rankings](docs/screenshots/leaderboard.png)
 
 ---
 
-## Features
+## 🥊 Pick your fight
 
-- **Authentication & Security:** Registration, case-insensitive username/email login, JWT auth, rate-limited auth endpoints, forgot/reset password flow (1-hour single-use signed tokens).
-- **1v1 Matchmaking & Private Duels:** Ranked (±300 ELO), Casual, and Friend Duel (6-character room codes) with per-player language selection.
-- **Battle Room:** Monaco code editor, 10-minute server-authoritative timer, live opponent typing/progress indicators, real-time duel chat (500-char limit, 1 msg/sec), public test runs, and full hidden-test submissions.
-- **Problem Bank:** 15 DSA problems (5 Easy, 7 Medium, 3 Hard) with templates for C (GCC), C++ (GCC), Java (OpenJDK), Python 3, and JavaScript.
-- **Rankings & Profiles:** K=32 ELO system, global top-50 leaderboard, unified rank tiers (`Silver` to `Grandmaster`), personal dashboard, and public player profiles (`/profile/:username`).
-- **Legal & Help:** Dedicated Terms of Service, Privacy Policy, and Help Center pages.
+- **Ranked Duel:** ELO points are on the line — beat coders within ±300 MMR to climb the global ladder.
+- **Casual Practice:** Same live 1v1 heat, zero rating pressure — ideal for warming up.
+- **Friend Duel:** Generate a 6-character room code and settle who codes faster in a private match.
 
 ---
 
-## Architecture Overview
+## 🗡️ Choose your weapon
 
-- `client/` — React SPA with route-level code splitting (`React.lazy` + `Suspense`), `AuthContext` (JWT + Axios), and `SocketContext` (Socket.IO lifecycle).
-- `server/` — Express REST API (`/api/auth`, `/api/problems`, `/api/matches`, `/api/stats`, `/api/users/:username/public`) + Socket.IO real-time engine (`server/socket/index.js`).
-- `server/utils/db.js` — Mongoose connection manager (10s timeout, fail-fast in production, `server/data/db.json` fallback in development only).
-- `server/utils/judge0.js` — Dual-provider Judge0 execution client with language wrappers and automatic fallback.
+Pick your language per player in the lobby (and switch anytime inside the battle room):
+
+- **C (GCC)** — Beginners starting with C are welcome here; full starter templates and Judge0 driver support included.
+- **C++ (GCC)**
+- **Java (OpenJDK)**
+- **Python 3**
+- **JavaScript**
 
 ---
 
-## Local Setup
+## 🏆 Why it's fun
 
-### 1. Clone Repository
+- **Live matchmaking:** Pair up by ELO in Ranked or jump straight into Casual or private Friend Duels.
+- **Monaco editor:** VS Code-style editing right in the browser with language starter templates.
+- **Run + Submit against real tests:** Test against public examples first, then submit against hidden test cases.
+- **Server-authoritative 10-minute timer:** No client clock tricks; ties break on test cases passed and fewer submissions.
+- **In-duel chat:** Trash-talk or say GLHF in real time (500-char limit, 1 msg/sec, cleared when the match ends).
+- **Instant rematch:** One-click rematch negotiation with a fresh problem and updated ELO.
+- **ELO + Leaderboard:** K=32 rating system, win streaks, and rank tiers (`Silver` through `Grandmaster`).
+- **Public profiles & Dashboard:** Click any player on the leaderboard to inspect their public stats and recent matches.
+- **15 curated DSA problems:** 5 Easy, 7 Medium, and 3 Hard challenges ready out of the box.
+
+---
+
+## 🧠 Under the hood
+
+- **Frontend:** React 19, Vite 8, Tailwind CSS v4, Framer Motion, React Router DOM (route-level code splitting with `React.lazy`), Monaco Editor, Socket.IO Client, Axios.
+- **Backend:** Node.js, Express, Socket.IO, Mongoose, JWT (`jsonwebtoken`), `bcryptjs`, `express-rate-limit`, `nodemailer`.
+- **Database:** MongoDB Atlas in production (fail-fast if unreachable; local `server/data/db.json` fallback in development only).
+- **Dual-provider code execution:** Judge0-compatible primary + secondary providers (`server/utils/judge0.js`) with automatic fallback on `429`/auth/`5xx`/network errors and a 10-minute primary cooldown on quota exhaustion.
+- **Hosting (Render):** Frontend at `https://codeduelarena-1.onrender.com` and Backend API + Socket.IO at `https://codeduelarena-edhn.onrender.com`.
+
+---
+
+## 🚀 Run it yourself
+
+### 1. Grab the code
 
 ```bash
 git clone https://github.com/karthik4432n/CodeDuelArena.git
 cd CodeDuelArena
 ```
 
-### 2. Backend Setup
+### 2. Fire up the backend
 
 ```bash
 cd server
 npm install
-# Copy server/.env.example to server/.env and fill in values
+# Copy server/.env.example to server/.env and fill in your values
 npm run dev
 ```
 
-### 3. Frontend Setup
+### 3. Launch the frontend
 
 ```bash
 cd client
@@ -69,13 +113,9 @@ npm install
 npm run dev
 ```
 
----
+### Environment Variables (names only)
 
-## Environment Variables
-
-### Backend (`server/.env`)
-
-See `server/.env.example`:
+**Backend (`server/.env` — see `server/.env.example`):**
 
 | Variable | Required | Description |
 | :--- | :--- | :--- |
@@ -97,54 +137,26 @@ See `server/.env.example`:
 | `SMTP_PASS` | No | SMTP password |
 | `SMTP_FROM` | No | Sender address for reset emails |
 
-### Frontend (`client/.env`)
-
-See `client/.env.example`:
+**Frontend (`client/.env` — see `client/.env.example`):**
 
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `VITE_API_URL` | Prod | Backend REST base URL (defaults to `http://localhost:5000/api`) |
 | `VITE_SOCKET_URL` | Prod | Backend Socket.IO URL (defaults to `http://localhost:5000`) |
 
-### Code Execution Fallback Order
+---
 
-1. **Primary (`JUDGE0_PRIMARY_URL` + `JUDGE0_PRIMARY_KEY`)** is tried first.
-2. **Secondary (`JUDGE0_SECONDARY_URL` + `JUDGE0_SECONDARY_KEY`, or `RAPIDAPI_KEY` / `JUDGE0_API_KEY`)** is used if primary fails with HTTP `429`, `401`/`403`, `5xx`, network error, or timeout.
-3. On HTTP `429`, primary enters a **10-minute cooldown**. Normal judged verdicts (`Accepted`, `Wrong Answer`, `Compilation Error`, etc.) are final and do not trigger fallback.
+## 🗺️ Next quests (planned)
+
+These are **planned** improvements, not implemented yet:
+
+- [ ] Short gameplay demo GIF in the hero section
+- [ ] Expanding the problem bank beyond 15 challenges
+- [ ] Mobile navigation drawer and small-screen layout polish
 
 ---
 
-## Screenshots
-
-1. **Home Page** — Landing overview and live platform stats.  
-   ![Home Page](docs/screenshots/home.png)
-
-2. **Login** — Account sign-in with email or username.  
-   ![Login](docs/screenshots/login.png)
-
-3. **Dashboard** — Personal ELO rating, win streak, match history, and solved problems.  
-   ![Dashboard](docs/screenshots/dashboard.png)
-
-4. **Battle Lobby** — Ranked and Casual matchmaking with language selection.  
-   ![Battle Lobby](docs/screenshots/lobby.png)
-
-5. **Friend Duel** — Private 1v1 lobby creation and 6-character invite codes.  
-   ![Friend Duel](docs/screenshots/friend-duel.png)
-
-6. **Searching** — Live matchmaking queue with elapsed timer.  
-   ![Searching](docs/screenshots/searching.png)
-
-7. **Match Found** — Pre-battle VS screen and countdown.  
-   ![Match Found](docs/screenshots/match-found.png)
-
-8. **Battle Room** — Problem specs, Monaco editor, live opponent progress, duel chat, and compiler console.  
-   ![Battle Room](docs/screenshots/battle.png)
-
-9. **Victory Screen** — Post-match scorecard, ELO delta, and rematch negotiation.  
-   ![Victory Screen](docs/screenshots/victory.png)
-
-10. **Leaderboard** — Global top 50 rankings and player tiers.  
-    ![Leaderboard](docs/screenshots/leaderboard.png)
+Ready for a duel? Jump into the [live arena](https://codeduelarena-1.onrender.com) — and if you had fun, drop a ⭐ on the repo!
 
 ---
 
