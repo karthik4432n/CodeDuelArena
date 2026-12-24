@@ -123,7 +123,7 @@ export function Help() {
       </p>
       <h2 className="text-base font-bold text-zinc-100 pt-2">Supported Languages</h2>
       <p>
-        You can write solutions in JavaScript, Python 3, C++ (GCC), or Java (OpenJDK). Use{" "}
+        You can write solutions in C (GCC), C++ (GCC), Java (OpenJDK), Python 3, or JavaScript. Use{" "}
         <strong>Run Tests</strong> to check public examples and <strong>Submit Solution</strong> to run
         all hidden test cases. First player to pass 100% of test cases wins!
       </p>

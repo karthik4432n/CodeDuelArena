@@ -116,7 +116,35 @@ See `client/.env.example`:
 
 ## Screenshots
 
-> Screenshots placeholder — add captures of Home, Matchmaking, Battle Room, and Leaderboard here.
+1. **Home Page** — Landing overview and live platform stats.  
+   ![Home Page](docs/screenshots/home.png)
+
+2. **Login** — Account sign-in with email or username.  
+   ![Login](docs/screenshots/login.png)
+
+3. **Dashboard** — Personal ELO rating, win streak, match history, and solved problems.  
+   ![Dashboard](docs/screenshots/dashboard.png)
+
+4. **Battle Lobby** — Ranked and Casual matchmaking with language selection.  
+   ![Battle Lobby](docs/screenshots/lobby.png)
+
+5. **Friend Duel** — Private 1v1 lobby creation and 6-character invite codes.  
+   ![Friend Duel](docs/screenshots/friend-duel.png)
+
+6. **Searching** — Live matchmaking queue with elapsed timer.  
+   ![Searching](docs/screenshots/searching.png)
+
+7. **Match Found** — Pre-battle VS screen and countdown.  
+   ![Match Found](docs/screenshots/match-found.png)
+
+8. **Battle Room** — Problem specs, Monaco editor, live opponent progress, duel chat, and compiler console.  
+   ![Battle Room](docs/screenshots/battle.png)
+
+9. **Victory Screen** — Post-match scorecard, ELO delta, and rematch negotiation.  
+   ![Victory Screen](docs/screenshots/victory.png)
+
+10. **Leaderboard** — Global top 50 rankings and player tiers.  
+    ![Leaderboard](docs/screenshots/leaderboard.png)
 
 ---
 
