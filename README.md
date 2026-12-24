@@ -7,6 +7,8 @@ Real-time 1v1 coding battles — same problem, same clock, first correct solutio
 ### 👉 [Play the Live Demo](https://codeduelarena-1.onrender.com)
 > *Heads up: the app runs on Render's free tier, so the first request may take a few seconds to wake up.*
 
+<p align="center"><img src="docs/demo.gif" alt="CodeDuelArena 1v1 coding battle demo" width="800"></p>
+
 ---
 
 ## 🎬 60-second tour
@@ -155,7 +157,6 @@ npm run dev
 
 These are **planned** improvements, not implemented yet:
 
-- [ ] Short gameplay demo GIF in the hero section
 - [ ] Expanding the problem bank beyond 15 challenges
 - [ ] Mobile navigation drawer and small-screen layout polish
 
