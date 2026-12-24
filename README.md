@@ -8,8 +8,8 @@ Players compete head-to-head on DSA problems with live matchmaking, private frie
 
 ## Live Deployment
 
+- **Frontend (Render):** `https://codeduelarena-1.onrender.com`
 - **Backend API & Socket.IO (Render):** `https://codeduelarena-edhn.onrender.com`
-- **Frontend:** Static Vite build (`client/dist`)
 
 ---
 
@@ -27,7 +27,7 @@ Players compete head-to-head on DSA problems with live matchmaking, private frie
 - **Authentication & Security:** Registration, case-insensitive username/email login, JWT auth, rate-limited auth endpoints, forgot/reset password flow (1-hour single-use signed tokens).
 - **1v1 Matchmaking & Private Duels:** Ranked (±300 ELO), Casual, and Friend Duel (6-character room codes) with per-player language selection.
 - **Battle Room:** Monaco code editor, 10-minute server-authoritative timer, live opponent typing/progress indicators, real-time duel chat (500-char limit, 1 msg/sec), public test runs, and full hidden-test submissions.
-- **Problem Bank:** 15 DSA problems (5 Easy, 7 Medium, 3 Hard) with templates for JavaScript, Python 3, C++ (GCC), and Java (OpenJDK).
+- **Problem Bank:** 15 DSA problems (5 Easy, 7 Medium, 3 Hard) with templates for C (GCC), C++ (GCC), Java (OpenJDK), Python 3, and JavaScript.
 - **Rankings & Profiles:** K=32 ELO system, global top-50 leaderboard, unified rank tiers (`Silver` to `Grandmaster`), personal dashboard, and public player profiles (`/profile/:username`).
 - **Legal & Help:** Dedicated Terms of Service, Privacy Policy, and Help Center pages.
 
