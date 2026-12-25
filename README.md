@@ -168,4 +168,4 @@ Ready for a duel? Jump into the [live arena](https://codeduelarena-1.onrender.co
 
 ## License
 
-Proprietary software. All rights reserved © Karthik Nallakula.
+Licensed under the [MIT License](LICENSE).
